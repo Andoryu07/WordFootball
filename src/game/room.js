@@ -195,7 +195,6 @@ export class Room {
 
     this.broadcast({ type: 'word_checking', userId: player.userId, username: player.username, word });
     const { verdict, reason } = await this.deps.dictionary.check(word, this.language);
-    // The player may have been banned while the dictionary was answering.
     if (this.game !== game || game.turnId !== turnId || game.status !== GameStatus.PLAYING) return;
 
     if (verdict === DictionaryVerdict.VALID) {
