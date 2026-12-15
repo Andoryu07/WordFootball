@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Slovní fotbal · Word Football</title>
+  <meta name="description" content="Real-time slovní fotbal pro více hráčů přes WebSocket. Node.js, Express, ws.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="hero">
+    <nav class="nav">
+      <span class="logo">Word Football</span>
+      <a href="#hra">Hra</a>
+      <a href="#funkce">Funkce</a>
+      <a href="#spusteni">Spuštění</a>
+      <a href="#api">API</a>
+      <a class="nav-cta" href="https://github.com/Andoryu07/WordFootball">GitHub</a>
+    </nav>
+    <div class="hero-body">
+      <div>
+        <p class="eyebrow">Real-time hra pro dva a více hráčů</p>
+        <h1>Slovní fotbal</h1>
+        <p class="lead">Hráči se střídají a každý napíše slovo, které začíná posledním písmenem slova předchozího hráče.
+          Tři životy, časový limit na tah a server, který hlídá všechna pravidla.</p>
+        <div class="chain" aria-label="Příklad řetězce slov">
+          <span>pra<b>ch</b></span><i>→</i><span><b>ch</b>at<b>a</b></span><i>→</i><span><b>a</b>ut<b>o</b></span><i>→</i><span><b>o</b>kno</span>
+        </div>
+        <div class="buttons">
+          <a class="button primary" href="#spusteni">Spustit lokálně</a>
+          <a class="button" href="https://github.com/Andoryu07/WordFootball">Zdrojový kód</a>
+        </div>
+      </div>
+      <img class="hero-shot" src="img/game.png" alt="Probíhající hra s upozorněním pro vlastníka místnosti" width="1200" height="760">
+    </div>
+  </header>
+
+  <main>
+    <section id="hra" class="section">
+      <h2>Pravidla</h2>
+      <div class="grid three">
+        <article class="card">
+          <h3>Navazování</h3>
+          <p>První hráč zadá libovolné slovo, každé další musí začínat posledním písmenem předchozího. Slovo se v rámci hry nesmí opakovat.</p>
+        </article>
+        <article class="card">
+          <h3>Životy a čas</h3>
+          <p>Každý hráč má 3 životy. O život přijde za vypršení limitu na tah nebo za neplatné slovo. Tah pak přechází na dalšího hráče.</p>
+        </article>
+        <article class="card">
+          <h3>Vítěz</h3>
+          <p>Hráč bez životů vypadává. Vyhrává poslední, kdo ve hře zůstane. Vlastník pak může spustit novou hru.</p>
+        </article>
+      </div>
+      <div class="note">
+        <strong>Čeština:</strong> „ch“ je jedno písmeno (po „prach“ přijde „chata“, ne „hrad“). Při navazování se ignoruje
+        diakritika („kolotoč“ → „cesta“), při kontrole opakování ne („pas“ a „pás“ jsou dvě různá slova).
+      </div>
+    </section>
+
+    <section id="funkce" class="section">
+      <h2>Funkce</h2>
+      <div class="grid two">
+        <article class="card">
+          <h3>Účty a přihlášení</h3>
+          <p>Registrace s kontrolou kolize jmen (bez ohledu na velikost písmen), hesla jen jako bcrypt hash. REST i WebSocket vyžadují token.</p>
+        </article>
+        <article class="card">
+          <h3>Místnosti</h3>
+          <p>Veřejné, nebo jen pro vybrané uživatele. Vlastník spouští hru, nastavuje limit na tah, jazyk a slovníkovou kontrolu.</p>
+        </article>
+        <article class="card">
+          <h3>Server rozhoduje</h3>
+          <p>Pravidla, pořadí tahů i časovač hlídá server. Zprávy každé místnosti se zpracovávají postupně, místnosti běží nezávisle.</p>
+        </article>
+        <article class="card">
+          <h3>Slovníková kontrola</h3>
+          <p>Volitelné ověření přes české Wiktionary nebo dictionaryapi.dev s timeoutem 3 s. Při výpadku API se slovo přijme jako neověřené.</p>
+        </article>
+        <article class="card">
+          <h3>Moderace</h3>
+          <p>Vlastník dostane upozornění na slovo, které neprošlo slovníkem (i když byl zrovna offline), a může hráče natrvalo zabanovat.</p>
+        </article>
+        <article class="card">
+          <h3>Fallback při výpadku</h3>
+          <p>Když spadne WebSocket, klient každé 2 s načítá stav hry z REST API, hra je jen ke čtení a na pozadí se znovu připojuje.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>Ukázky</h2>
+      <div class="gallery">
+        <figure>
+          <img src="img/lobby.png" alt="Lobby se seznamem místností, formulářem pro novou místnost a vyhledáváním slov" loading="lazy">
+          <figcaption>Lobby: místnosti, vytvoření místnosti a vyhledávání ve slovech</figcaption>
+        </figure>
+        <figure>
+          <img src="img/fallback.png" alt="Hra po výpadku WebSocketu v režimu jen pro čtení" loading="lazy">
+          <figcaption>Výpadek WebSocketu: stav se načítá z REST API</figcaption>
+        </figure>
+        <figure>
+          <img src="img/login.png" alt="Přihlašovací stránka" loading="lazy">
+          <figcaption>Přihlášení a registrace</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="spusteni" class="section">
+      <h2>Spuštění</h2>
+      <p>Hra potřebuje běžící Node.js server (WebSocket a data v paměti), proto ji tato stránka nehostuje. Spuštění zabere minutu:</p>
+      <pre><code>git clone https://github.com/Andoryu07/WordFootball.git
+cd WordFootball
+npm install
+npm start        # http://localhost:3000
+npm test         # jednotkové a integrační testy</code></pre>
+      <p class="muted">Vyžaduje Node.js 20 nebo novější. Proměnné prostředí: <code>PORT</code>, <code>DATA_FILE</code>.
+        Uživatelé a seznam slov se ukládají do <code>data/data.json</code>.</p>
+    </section>
+
+    <section id="api" class="section">
+      <h2>REST API</h2>
+      <p>Vše kromě registrace a přihlášení vyžaduje hlavičku <code>Authorization: Bearer &lt;token&gt;</code>, jinak vrací <code>401</code>.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Metoda</th><th>Cesta</th><th>Popis</th></tr></thead>
+          <tbody>
+            <tr><td>POST</td><td><code>/api/auth/register</code></td><td>registrace, při kolizi jména <code>409</code></td></tr>
+            <tr><td>POST</td><td><code>/api/auth/login</code></td><td>vrací <code>{ token, user }</code></td></tr>
+            <tr><td>GET</td><td><code>/api/rooms</code></td><td>místnosti viditelné pro uživatele</td></tr>
+            <tr><td>POST</td><td><code>/api/rooms</code></td><td>nová místnost</td></tr>
+            <tr><td>GET</td><td><code>/api/rooms/{id}/state</code></td><td>stav hry (fallback)</td></tr>
+            <tr><td>GET</td><td><code>/api/words</code></td><td>všechna slova, filtry <code>roomId</code>, <code>userId</code>, <code>contains</code> (lze kombinovat)</td></tr>
+            <tr><td>GET</td><td><code>/api/rooms/{id}/words</code></td><td>slova místnosti</td></tr>
+            <tr><td>GET</td><td><code>/api/users/{id}/words</code></td><td>slova uživatele</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Každé slovo má stav <span class="tag ok">ACCEPTED</span> <span class="tag bad">REJECTED_RULES</span>
+        <span class="tag bad">REJECTED_DICTIONARY</span> <span class="tag warn">UNVERIFIED</span>.</p>
+
+      <h2>WebSocket</h2>
+      <p><code>ws://host/ws?token=&lt;token&gt;&amp;roomId=&lt;id&gt;</code> — neautentizované spojení server ukončí kódem <code>4001</code>,
+        zabanovaného hráče kódem <code>4005</code>.</p>
+      <div class="grid two">
+        <article class="card">
+          <h3>Klient → server</h3>
+          <p><code>start_game</code>, <code>submit_word</code>, <code>update_settings</code>, <code>ban_user</code>, <code>get_state</code>, <code>ping</code></p>
+        </article>
+        <article class="card">
+          <h3>Server → klient</h3>
+          <p><code>room_state</code>, <code>word_result</code>, <code>life_lost</code>, <code>turn_timeout</code>, <code>game_over</code>,
+            <code>moderation_alert</code>, <code>banned</code>, <code>error</code> a další</p>
+        </article>
+      </div>
+      <p class="muted">Podrobný popis všech rozhodnutí je v <a href="https://github.com/Andoryu07/WordFootball#readme">README</a>.</p>
+    </section>
+  </main>
+
+  <footer class="footer">
+    Node.js · Express · ws · bcryptjs — <a href="https://github.com/Andoryu07/WordFootball">github.com/Andoryu07/WordFootball</a>
+  </footer>
+</body>
+</html>
