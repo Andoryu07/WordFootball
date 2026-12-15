@@ -2,7 +2,7 @@
  * Rules for comparing words:
  * - words are compared in lowercase, diacritics are kept for duplicity checks
  *   ("pas" and "pás" are two different words),
- * - the chaining letter ignores diacritics ("kůň" -> "n", "čáp" may follow "kouzelníkovic"),
+ * - the chaining letter ignores diacritics ("kůň" ends with "n", "cesta" may follow "kolotoč"),
  * - in Czech "ch" is a single letter, so "prach" must be followed by "chata".
  */
 export const languages = Object.freeze({
