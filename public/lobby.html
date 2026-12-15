@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lobby · Word Football</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a href="/lobby.html" class="brand">Word Football</a>
+    <span class="spacer"></span>
+    <span id="currentUser" class="muted"></span>
+    <button type="button" id="logoutButton">Log out</button>
+  </header>
+
+  <main class="layout">
+    <section class="card">
+      <div class="section-head">
+        <h2>Rooms</h2>
+        <button type="button" id="refreshRooms">Refresh</button>
+      </div>
+      <ul id="roomList" class="room-list"></ul>
+      <p id="roomListEmpty" class="muted" hidden>No rooms yet. Create the first one.</p>
+    </section>
+
+    <section class="card">
+      <h2>Create room</h2>
+      <form id="createRoomForm">
+        <label>Name
+          <input name="name" required maxlength="40" placeholder="Friday match">
+        </label>
+        <label>Language
+          <select name="language">
+            <option value="cs">Czech (Wiktionary)</option>
+            <option value="en">English (dictionaryapi.dev)</option>
+          </select>
+        </label>
+        <label>Turn limit (seconds)
+          <input name="turnSeconds" type="number" min="5" max="120" value="20" required>
+        </label>
+        <label class="checkbox">
+          <input name="dictionaryCheck" type="checkbox"> Dictionary check
+        </label>
+        <fieldset>
+          <legend>Access</legend>
+          <label class="checkbox"><input type="radio" name="visibility" value="public" checked> Everyone</label>
+          <label class="checkbox"><input type="radio" name="visibility" value="private"> Selected users only</label>
+          <div id="allowedUsersBox" hidden>
+            <p class="muted small">Pick the users who may join:</p>
+            <div id="allowedUsers" class="user-picker"></div>
+          </div>
+        </fieldset>
+        <button type="submit" class="primary">Create</button>
+        <p id="createRoomMessage" class="message" role="status"></p>
+      </form>
+    </section>
+
+    <section class="card wide">
+      <h2>Word log</h2>
+      <form id="wordSearchForm" class="inline-form">
+        <select name="roomId"><option value="">All rooms</option></select>
+        <select name="userId"><option value="">All users</option></select>
+        <input name="contains" placeholder="Contains…">
+        <button type="submit">Search</button>
+      </form>
+      <p id="wordCount" class="muted small"></p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Word</th><th>Player</th><th>Room</th><th>Status</th><th>Time</th></tr></thead>
+          <tbody id="wordTable"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="/js/lobby.js"></script>
+</body>
+</html>
