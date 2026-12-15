@@ -131,3 +131,6 @@ th, td { text-align: left; padding: 0.4rem 0.5rem; border-bottom: 1px solid var(
 .alert-list .actions { display: flex; gap: 0.5rem; margin-top: 0.4rem; }
 .history-list { max-height: 320px; overflow: auto; font-size: 0.9rem; }
 .used-words { line-height: 1.6; }
+#ownerControls { display: grid; gap: 0.6rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+#ownerControls[hidden] { display: none; }
+#gameMessage { margin-top: 0.5rem; }
