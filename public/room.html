@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Room · Word Football</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a href="/lobby.html" class="brand">Word Football</a>
+    <span id="roomTitle" class="room-title"></span>
+    <span class="spacer"></span>
+    <span id="connectionStatus" class="connection">connecting…</span>
+    <a href="/lobby.html" class="button">Leave</a>
+  </header>
+
+  <div id="offlineBanner" class="banner" hidden>
+    Connection lost. The game is read-only, state is refreshed from the server every 2 s while reconnecting…
+  </div>
+  <div id="fatalBanner" class="banner danger" hidden></div>
+
+  <main class="layout room-layout">
+    <section class="card wide">
+      <div class="section-head">
+        <h2 id="gameHeadline">Lobby</h2>
+        <div id="timer" class="timer" hidden></div>
+      </div>
+      <div class="word-stage">
+        <div>
+          <div class="muted small">Last word</div>
+          <div id="lastWord" class="last-word">—</div>
+        </div>
+        <div>
+          <div class="muted small">Next word starts with</div>
+          <div id="requiredLetter" class="required-letter">any</div>
+        </div>
+      </div>
+      <form id="wordForm" class="inline-form">
+        <input id="wordInput" name="word" autocomplete="off" maxlength="40" placeholder="Type your word…" disabled>
+        <button type="submit" class="primary" id="wordSubmit" disabled>Send</button>
+      </form>
+      <p id="gameMessage" class="message" role="status"></p>
+    </section>
+
+    <section class="card">
+      <h2>Players</h2>
+      <ul id="playerList" class="player-list"></ul>
+      <div id="ownerControls" hidden>
+        <label class="checkbox"><input type="checkbox" id="dictionaryToggle"> Dictionary check</label>
+        <button type="button" id="startButton" class="primary">Start game</button>
+      </div>
+      <p id="roomInfo" class="muted small"></p>
+    </section>
+
+    <section class="card" id="alertsCard" hidden>
+      <h2>Moderation alerts</h2>
+      <ul id="alertList" class="alert-list"></ul>
+    </section>
+
+    <section class="card">
+      <h2>Game log</h2>
+      <ul id="historyList" class="history-list"></ul>
+    </section>
+
+    <section class="card">
+      <h2>Used words</h2>
+      <p id="usedWords" class="used-words muted">—</p>
+    </section>
+  </main>
+  <script type="module" src="/js/room.js"></script>
+</body>
+</html>
