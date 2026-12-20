@@ -36,6 +36,7 @@ export class Room {
     this.clients = new Set();
     this.turnTimer = null;
     this.queue = Promise.resolve();
+    this.closed = false;
     this.deps = deps;
   }
 
@@ -60,6 +61,10 @@ export class Room {
   // ---- connections ------------------------------------------------------
 
   join(client) {
+    if (this.closed) {
+      client.close(CloseCode.NOT_FOUND, 'Room not found.');
+      return false;
+    }
     const denied = this.canAccess(client.userId);
     if (denied) {
       client.close(denied.code, denied.message);
@@ -79,6 +84,16 @@ export class Room {
 
   leave(client) {
     if (this.clients.delete(client)) this.broadcastState();
+    this.closeIfAbandoned();
+  }
+
+  /**
+   * A room whose game is over is discarded once nobody is connected to it.
+   */
+  closeIfAbandoned() {
+    if (this.closed || this.clients.size > 0 || this.game?.status !== GameStatus.FINISHED) return;
+    this.closed = true;
+    this.deps.onAbandoned();
   }
 
   isOnline(userId) {
@@ -253,6 +268,7 @@ export class Room {
       this.scheduleTurnTimer();
     }
     this.broadcastState();
+    this.closeIfAbandoned();
   }
 
   scheduleTurnTimer() {

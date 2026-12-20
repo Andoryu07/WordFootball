@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { GameStatus } from './game.js';
 import { Room } from './room.js';
 import { isSupportedLanguage } from './wordRules.js';
 
@@ -57,7 +58,7 @@ export class RoomManager {
       language,
       dictionaryCheck: Boolean(input.dictionaryCheck),
       turnSeconds
-    }, this.deps);
+    }, { ...this.deps, onAbandoned: () => this.rooms.delete(room.id) });
     this.rooms.set(room.id, room);
     return room;
   }
@@ -68,9 +69,11 @@ export class RoomManager {
 
   /**
    * Public rooms are listed for everyone, private ones only for the owner and invited users.
+   * Rooms with a finished game are hidden until the owner starts a rematch.
    */
   listFor(userId) {
     return [...this.rooms.values()]
+      .filter((room) => room.game?.status !== GameStatus.FINISHED)
       .filter((room) => room.visibility === 'public' || room.ownerId === userId || room.allowedUserIds.has(userId))
       .map((room) => room.summary(userId));
   }

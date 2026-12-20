@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import net from 'node:net';
 import { DictionaryVerdict } from '../src/game/dictionaryService.js';
 import { startServer } from './helpers.js';
 
@@ -244,4 +245,92 @@ test('users and words survive a restart, passwords stay hashed', async () => {
   } finally {
     await second.close();
   }
+});
+
+test('finished match leaves the room list, returns on rematch and is deleted once empty', async (t) => {
+  const server = await startServer();
+  t.after(() => server.close());
+  const alice = await server.login('alice');
+  const bob = await server.login('bob');
+  const { body: { room } } = await server.request('POST', '/api/rooms', {
+    token: alice.token, body: { name: 'Finish', language: 'en' }
+  });
+  const listed = async () => (await server.request('GET', '/api/rooms', { token: bob.token })).body.rooms.map((r) => r.id);
+  const stateStatus = async () => (await server.request('GET', `/api/rooms/${room.id}/state`, { token: bob.token })).status;
+  const aliceWs = server.connect(alice.token, room.id);
+  const bobWs = server.connect(bob.token, room.id);
+  await aliceWs.waitForState((s) => s.members.length === 2);
+
+  const playToEnd = async () => {
+    aliceWs.send({ type: 'start_game' });
+    await aliceWs.waitForType('game_started');
+    assert.deepEqual(await listed(), [room.id]);
+    // Bob keeps repeating "tree" until he runs out of lives.
+    aliceWs.send({ type: 'submit_word', word: 'tree' });
+    await aliceWs.waitForType('word_result');
+    for (const word of ['eagle', 'edge', 'else']) {
+      bobWs.send({ type: 'submit_word', word: 'tree' });
+      await aliceWs.waitForType('word_result');
+      if (word === 'else') break;
+      aliceWs.send({ type: 'submit_word', word });
+      await aliceWs.waitForType('word_result');
+    }
+    assert.equal((await aliceWs.waitForType('game_over')).winnerId, alice.user.id);
+  };
+
+  await playToEnd();
+  assert.deepEqual(await listed(), []);
+  assert.equal(await stateStatus(), 200);
+
+  await playToEnd();
+  assert.deepEqual(await listed(), []);
+
+  await bobWs.close();
+  await aliceWs.waitForState((s) => s.game?.status === 'FINISHED' && s.members.length === 1);
+  assert.equal(await stateStatus(), 200);
+  await aliceWs.close();
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  assert.equal(await stateStatus(), 404);
+  assert.equal(server.roomManager.rooms.size, 0);
+  assert.equal((await server.connect(bob.token, room.id).closed).code, 4004);
+  assert.equal((await server.request('GET', `/api/words?roomId=${room.id}`, { token: bob.token })).body.count, 12);
+});
+
+test('room is deleted when the game finishes after everybody left', async (t) => {
+  const server = await startServer({ config: { startingLives: 1 } });
+  t.after(() => server.close());
+  const alice = await server.login('alice');
+  const bob = await server.login('bob');
+  const { body: { room } } = await server.request('POST', '/api/rooms', {
+    token: alice.token, body: { name: 'Empty', language: 'en', turnSeconds: 1 }
+  });
+  const aliceWs = server.connect(alice.token, room.id);
+  const bobWs = server.connect(bob.token, room.id);
+  await aliceWs.waitForState((s) => s.members.length === 2);
+  aliceWs.send({ type: 'start_game' });
+  await aliceWs.waitForType('game_started');
+  await Promise.all([aliceWs.close(), bobWs.close()]);
+  assert.ok(server.roomManager.get(room.id), 'a running game survives without clients');
+  await new Promise((resolve) => setTimeout(resolve, 1300));
+  assert.equal(server.roomManager.get(room.id), null);
+});
+
+test('malformed upgrade requests do not crash the server', async (t) => {
+  const server = await startServer();
+  t.after(() => server.close());
+  const { port } = server.server.address();
+  for (const head of ['GET // HTTP/1.1', 'GET /ws?roomId=x HTTP/1.1\r\nCookie: token=%']) {
+    await new Promise((resolve) => {
+      const socket = net.connect(port, 'localhost', () => {
+        socket.write(`${head}\r\nHost: x\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n`
+          + 'Sec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n');
+      });
+      socket.on('error', () => {});
+      // Either the socket is dropped or a close frame arrives.
+      socket.once('data', () => socket.destroy());
+      socket.on('close', resolve);
+    });
+  }
+  const response = await fetch(`http://localhost:${port}/api/words`, { headers: { Cookie: 'token=%' } });
+  assert.equal(response.status, 401);
 });

@@ -14,8 +14,9 @@ export function attachGameSocketServer(httpServer, { sessionStore, userStore, ro
   const wss = new WebSocketServer({ noServer: true, maxPayload: maxMessageBytes });
 
   httpServer.on('upgrade', (req, socket, head) => {
-    const url = new URL(req.url, 'http://localhost');
-    if (url.pathname !== '/ws') {
+    // An exception here would take the whole process down, so malformed URLs must not throw.
+    const url = URL.canParse(req.url, 'http://localhost') ? new URL(req.url, 'http://localhost') : null;
+    if (url?.pathname !== '/ws') {
       socket.destroy();
       return;
     }
