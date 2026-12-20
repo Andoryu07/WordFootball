@@ -15,7 +15,7 @@ Proměnné prostředí: `PORT` (výchozí 3000), `DATA_FILE` (výchozí `data/da
 
 ## Technologie
 
-- Node.js 20+, Express 5 (REST, statické soubory), `ws` (WebSocket), `bcryptjs` (hashování hesel)
+- Node.js 22+, Express 5 (REST, statické soubory), `ws` (WebSocket), `bcryptjs` (hashování hesel)
 - Frontend: čisté HTML/CSS/JS moduly bez buildu (`public/`)
 - Data pouze v paměti (Map, Set, pole); uživatelé a seznam slov se průběžně ukládají do JSON souboru
 
