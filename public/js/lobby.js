@@ -46,7 +46,8 @@ function renderRoom(room) {
     room.language.toUpperCase(),
     `${room.turnSeconds}s`,
     room.dictionaryCheck ? 'dictionary' : null,
-    room.gameStatus.toLowerCase()
+    room.gameStatus.toLowerCase(),
+    room.pendingAlerts ? `${room.pendingAlerts} alert(s) waiting` : null
   ].filter(Boolean);
   return el('li', { className: 'room-item' },
     el('div', {},

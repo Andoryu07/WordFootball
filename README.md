@@ -53,7 +53,7 @@ Proměnné prostředí: `PORT` (výchozí 3000), `DATA_FILE` (výchozí `data/da
 - **Notifikace**: když vlastník není připojen, upozornění se uloží do fronty místnosti (`pendingNotifications`) a doručí se při jeho dalším připojení.
 - **Ban**: vlastník může zabanovat libovolného hráče (z upozornění i ze seznamu hráčů). Hráč je okamžitě odpojen (kód `4005`), vypadne ze hry a nemůže se vrátit (WebSocket i REST stav vrací zamítnutí).
 - **Start hry**: spouští vlastník, hrají všichni právě připojení (nezabanovaní) uživatelé, minimálně dva. Kdo přijde později, sleduje hru jako divák. Po skončení lze spustit novou hru.
-- **Skončený zápas** zmizí ze seznamu místností (`GET /api/rooms`). Dokud je v místnosti někdo připojen, může vlastník spustit odvetu a místnost se v seznamu znovu objeví; po odchodu posledního hráče se místnost smaže. Odeslaná slova zůstávají v `/api/words`.
+- **Skončený zápas** zmizí ze seznamu místností (`GET /api/rooms`). Dokud je v místnosti někdo připojen, může vlastník spustit odvetu a místnost se v seznamu znovu objeví; po odchodu posledního hráče se místnost smaže. Výjimkou je místnost s nedoručenými upozorněními pro vlastníka: ta se nesmaže a vlastník ji v seznamu vidí (s počtem čekajících upozornění), dokud se nepřipojí a upozornění nepřevezme. Odeslaná slova zůstávají v `/api/words`.
 - **Soukromé místnosti** vidí a mohou do nich vstoupit jen vlastník a vybraní uživatelé.
 
 ## REST API

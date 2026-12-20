@@ -315,6 +315,43 @@ test('room is deleted when the game finishes after everybody left', async (t) =>
   assert.equal(server.roomManager.get(room.id), null);
 });
 
+test('finished room with undelivered alerts is kept for the owner until they are delivered', async (t) => {
+  const server = await startServer({ config: { startingLives: 1 } });
+  t.after(() => server.close());
+  const alice = await server.login('alice');
+  const bob = await server.login('bob');
+  const { body: { room } } = await server.request('POST', '/api/rooms', {
+    token: alice.token, body: { name: 'Alerts', language: 'en', dictionaryCheck: true }
+  });
+  let aliceWs = server.connect(alice.token, room.id);
+  const bobWs = server.connect(bob.token, room.id);
+  await aliceWs.waitForState((s) => s.members.length === 2);
+  aliceWs.send({ type: 'start_game' });
+  await aliceWs.waitForState((s) => s.game?.status === 'PLAYING');
+  aliceWs.send({ type: 'submit_word', word: 'tree' });
+  await bobWs.waitForState((s) => s.game.currentPlayerId === bob.user.id);
+  await aliceWs.close();
+  await bobWs.waitForState((s) => s.members.length === 1);
+
+  server.dictionary.verdicts.set('eqqx', DictionaryVerdict.INVALID);
+  bobWs.send({ type: 'submit_word', word: 'eqqx' });
+  await bobWs.waitForState((s) => s.game.status === 'FINISHED');
+  await bobWs.close();
+  await new Promise((resolve) => setTimeout(resolve, 50));
+
+  assert.ok(server.roomManager.get(room.id), 'room with a queued alert is not deleted');
+  const ownerRooms = (await server.request('GET', '/api/rooms', { token: alice.token })).body.rooms;
+  assert.deepEqual(ownerRooms.map((r) => [r.id, r.pendingAlerts]), [[room.id, 1]]);
+  assert.equal((await server.request('GET', '/api/rooms', { token: bob.token })).body.rooms.length, 0);
+
+  aliceWs = server.connect(alice.token, room.id);
+  const { alert } = await aliceWs.waitForType('moderation_alert');
+  assert.equal(alert.word, 'eqqx');
+  await aliceWs.close();
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  assert.equal(server.roomManager.get(room.id), null);
+});
+
 test('malformed upgrade requests do not crash the server', async (t) => {
   const server = await startServer();
   t.after(() => server.close());

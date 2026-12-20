@@ -88,10 +88,12 @@ export class Room {
   }
 
   /**
-   * A room whose game is over is discarded once nobody is connected to it.
+   * A room whose game is over is discarded once nobody is connected to it,
+   * but not before the owner has received every queued moderation alert.
    */
   closeIfAbandoned() {
     if (this.closed || this.clients.size > 0 || this.game?.status !== GameStatus.FINISHED) return;
+    if (this.pendingNotifications.length > 0) return;
     this.closed = true;
     this.deps.onAbandoned();
   }
@@ -376,7 +378,8 @@ export class Room {
       createdAt: this.createdAt,
       onlineCount: this.onlineMembers().length,
       gameStatus: this.game?.status ?? 'LOBBY',
-      banned: forUserId ? this.isBanned(forUserId) : undefined
+      banned: forUserId ? this.isBanned(forUserId) : undefined,
+      pendingAlerts: forUserId === this.ownerId ? this.pendingNotifications.length : undefined
     };
   }
 

@@ -69,11 +69,13 @@ export class RoomManager {
 
   /**
    * Public rooms are listed for everyone, private ones only for the owner and invited users.
-   * Rooms with a finished game are hidden until the owner starts a rematch.
+   * Rooms with a finished game are hidden until the owner starts a rematch; the owner
+   * still sees them while moderation alerts are waiting to be delivered.
    */
   listFor(userId) {
     return [...this.rooms.values()]
-      .filter((room) => room.game?.status !== GameStatus.FINISHED)
+      .filter((room) => room.game?.status !== GameStatus.FINISHED
+        || (room.ownerId === userId && room.pendingNotifications.length > 0))
       .filter((room) => room.visibility === 'public' || room.ownerId === userId || room.allowedUserIds.has(userId))
       .map((room) => room.summary(userId));
   }
